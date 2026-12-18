@@ -34,7 +34,9 @@ export class Updates {
 	}
 
 	async handleUpdate(data: TelegramUpdate) {
-		const updateType = Object.keys(data).at(1) as UpdateName;
+		const updateType = Object.keys(data).find(
+			(key) => key !== "update_id",
+		) as UpdateName;
 
 		const UpdateContext = contextsMappings[updateType];
 		if (!UpdateContext) throw new Error(updateType);
