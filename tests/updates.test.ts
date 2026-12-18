@@ -146,3 +146,25 @@ describe("Updates.handleUpdate Bot API 10.3 routing", () => {
 		expect(communityName).toBe("Builders");
 	});
 });
+
+describe("Updates.handleUpdate key order", () => {
+	it("routes an update whose payload key comes before update_id", async () => {
+		let received: number | undefined;
+		const bot = new Bot("test-token").on(
+			"stopped_message_generation",
+			(context) => {
+				received = context.draftId;
+			},
+		);
+
+		await bot.updates.handleUpdate({
+			stopped_message_generation: {
+				chat: { id: 42, type: "private", first_name: "Ada" },
+				draft_id: 9,
+			},
+			update_id: 202,
+		} as any);
+
+		expect(received).toBe(9);
+	});
+});
