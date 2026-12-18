@@ -2849,3 +2849,53 @@ describe("filters — chat.type narrowed alongside chatType", () => {
 		});
 	});
 });
+
+describe("filters — regex with global/sticky flags", () => {
+	test("global pattern keeps capture groups on repeated messages", async () => {
+		const matches: (string | undefined)[] = [];
+		const bot = new Bot(TOKEN).on(
+			"message",
+			filters.regex(/hello (\w+)/g),
+			(ctx) => {
+				matches.push(ctx.match[1]);
+			},
+		);
+
+		// @ts-expect-error source Bot vs packaged AnyBot
+		const env = new TelegramTestEnvironment(bot);
+		const user = env.createUser({ first_name: "Alice" });
+
+		for (const updateId of [0, 1]) {
+			await env.emitUpdate({
+				update_id: updateId,
+				message: textMessage("hello world", user.payload, user.payload.id),
+			});
+		}
+
+		expect(matches).toEqual(["world", "world"]);
+	});
+
+	test("sticky pattern matches the same text twice", async () => {
+		const handler = mock(() => {});
+		const bot = new Bot(TOKEN).on(
+			"message",
+			filters.regex(/hello (\w+)/y),
+			() => {
+				handler();
+			},
+		);
+
+		// @ts-expect-error source Bot vs packaged AnyBot
+		const env = new TelegramTestEnvironment(bot);
+		const user = env.createUser({ first_name: "Alice" });
+
+		for (const updateId of [0, 1]) {
+			await env.emitUpdate({
+				update_id: updateId,
+				message: textMessage("hello world", user.payload, user.payload.id),
+			});
+		}
+
+		expect(handler).toHaveBeenCalledTimes(2);
+	});
+});
