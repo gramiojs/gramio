@@ -387,10 +387,16 @@ export const filters = {
 
 	/** Matches messages whose text/caption matches the regex, sets `ctx.match` */
 	regex(pattern: RegExp): Filter<any, { match: RegExpMatchArray }> {
+		// Drop global/sticky: they lose capture groups and carry
+		// lastIndex state between messages, neither is wanted here.
+		const regex = new RegExp(
+			pattern.source,
+			pattern.flags.replace(/[gy]/g, ""),
+		);
 		return ((ctx: any) => {
 			const value = ctx.text ?? ctx.caption;
 			if (!value) return false;
-			const result = value.match(pattern);
+			const result = value.match(regex);
 			if (!result) return false;
 			ctx.match = result;
 			return true;
