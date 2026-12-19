@@ -13,7 +13,7 @@ import type {
 	APIMethods,
 	SetWebhookParams,
 	TelegramBotCommandScope,
-	TelegramUser,
+	TelegramBotFullInfo,
 } from "@gramio/types";
 import type { Bot } from "./bot.js";
 import type { TelegramError } from "./errors.js";
@@ -31,7 +31,7 @@ export interface BotOptions {
 	 * @important
 	 * **You should set this up when horizontally scaling your bot or working in serverless environments.**
 	 * */
-	info?: TelegramUser;
+	info?: TelegramBotFullInfo;
 	/** List of plugins enabled by default */
 	plugins?: {
 		/** Pass `false` to disable plugin. @default true */
@@ -303,7 +303,7 @@ export namespace Hooks {
 	 *  */
 	export type OnStart = (context: {
 		plugins: string[];
-		info: TelegramUser;
+		info: TelegramBotFullInfo;
 		updatesFrom: "webhook" | "long-polling";
 		bot: BotLike;
 	}) => unknown;
@@ -330,7 +330,7 @@ export namespace Hooks {
 	 *  */
 	export type OnStop = (context: {
 		plugins: string[];
-		info: TelegramUser;
+		info: TelegramBotFullInfo;
 		bot: BotLike;
 	}) => unknown;
 

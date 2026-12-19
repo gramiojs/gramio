@@ -523,7 +523,7 @@ describe("@gramio/test — onError hook", () => {
 		const env = new TelegramTestEnvironment(bot);
 		const user = env.createUser({ first_name: "Alice" });
 
-		await user.sendMessage("trigger error");
+		await expect(user.sendMessage("trigger error")).rejects.toThrow("Something went wrong");
 
 		expect(caughtError?.message).toBe("Something went wrong");
 		expect(caughtKind).toBe("UNKNOWN");
@@ -547,7 +547,7 @@ describe("@gramio/test — onError hook", () => {
 
 		const user = env.createUser({ first_name: "Bob" });
 
-		await user.sendMessage("trigger");
+		await expect(user.sendMessage("trigger")).rejects.toThrow("bot was blocked");
 
 		expect(caughtError?.message).toBe("Forbidden: bot was blocked by the user");
 	});
@@ -576,7 +576,7 @@ describe("@gramio/test — onError hook", () => {
 		const env = new TelegramTestEnvironment(bot);
 		const user = env.createUser({ first_name: "Charlie" });
 
-		await user.sendMessage("trigger");
+		await expect(user.sendMessage("trigger")).rejects.toThrow("App failure");
 
 		expect(caughtKind).toBe("APP");
 	});
@@ -609,7 +609,7 @@ describe("@gramio/test — API mocking", () => {
 		// @ts-expect-error source Bot vs packaged AnyBot
 		const env = new TelegramTestEnvironment(bot);
 		env.onApi("sendMessage", (params) => ({
-			message_id: 1,
+			message_id: env.nextMessageId(Number(params.chat_id)),
 			date: Date.now(),
 			chat: { id: params.chat_id as number, type: "private" as const },
 			text: params.text as string,
@@ -643,7 +643,7 @@ describe("@gramio/test — API mocking", () => {
 
 		const user = env.createUser({ first_name: "Charlie" });
 
-		await user.sendMessage("trigger");
+		await expect(user.sendMessage("trigger")).rejects.toThrow("Too Many Requests");
 
 		expect(caughtError).toBe(true);
 	});
@@ -764,7 +764,7 @@ describe("@gramio/test — chat and user management", () => {
 		env.createChat({ type: "group", title: "Group 1" });
 
 		expect(env.users).toHaveLength(2);
-		expect(env.chats).toHaveLength(1);
+		expect(env.chats.filter(chat => chat.payload.type !== "private")).toHaveLength(1);
 	});
 });
 
@@ -1229,6 +1229,8 @@ describe("guestQuery handler", () => {
 		const env = new TelegramTestEnvironment(bot);
 		const user = env.createUser({ first_name: "Alice" });
 
+		// Raw delivery intentionally does not seed the test environment's guest registry.
+		env.onApi("answerGuestQuery", { inline_message_id: "guest-response" });
 		await env.emitUpdate(guestMessage(user.payload, "hello", "gq-42"));
 
 		const call = env.lastApiCall("answerGuestQuery");

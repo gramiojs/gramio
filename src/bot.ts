@@ -27,8 +27,8 @@ import type {
 	APIMethods,
 	TelegramAPIResponse,
 	TelegramBotCommandScope,
+	TelegramBotFullInfo,
 	TelegramReactionTypeEmojiEmoji,
-	TelegramUser,
 } from "@gramio/types";
 import debug from "debug";
 import {
@@ -100,7 +100,7 @@ export class Bot<
 	/** Options provided to instance */
 	readonly options: BotOptions;
 	/** Bot data (filled in when calling bot.init/bot.start) */
-	info: TelegramUser | undefined;
+	info: TelegramBotFullInfo | undefined;
 	/**
 	 * Send API Request to Telegram Bot API
 	 *

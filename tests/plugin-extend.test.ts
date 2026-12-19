@@ -323,7 +323,7 @@ describe("Plugin.extend(plugin) — onError", () => {
 		const env = new TelegramTestEnvironment(bot);
 		const user = env.createUser({ first_name: "Alice" });
 
-		await user.sendMessage("trigger error");
+		await expect(user.sendMessage("trigger error")).rejects.toThrow("test-error");
 
 		expect(errors).toEqual(["test-error"]);
 	});
@@ -939,7 +939,7 @@ describe("Composer.extend(plugin) → Bot.extend(composer) — onError", () => {
 		const env = new TelegramTestEnvironment(bot);
 		const user = env.createUser({ first_name: "Alice" });
 
-		await user.sendMessage("trigger");
+		await expect(user.sendMessage("trigger")).rejects.toThrow("boom");
 
 		expect(errors).toEqual(["boom"]);
 	});
