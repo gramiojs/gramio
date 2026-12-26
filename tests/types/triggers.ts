@@ -45,6 +45,23 @@ import { Plugin } from "../../src/plugin.ts";
 				},
 			},
 		)
+		.widgetQuery("refresh", (context) => {
+			expectTypeOf<typeof context.data>().toEqualTypeOf<string>();
+			expectTypeOf<typeof context.args>().toEqualTypeOf<RegExpMatchArray | null>();
+		})
+		.widgetQuery(["refresh", "reload"], (context) => {
+			expectTypeOf<typeof context.data>().toEqualTypeOf<string>();
+		})
+		.widgetQuery(/^item:(\d+)$/, (context) => {
+			expectTypeOf<typeof context.args>().toEqualTypeOf<RegExpMatchArray | null>();
+		})
+		.widgetQuery((context) => {
+			expectTypeOf<typeof context.args>().toEqualTypeOf<RegExpMatchArray | null>();
+		})
+		.sharedWidgetQuery((context) => {
+			expectTypeOf<typeof context.widgetId>().toEqualTypeOf<string>();
+			expectTypeOf<typeof context.args>().toEqualTypeOf<RegExpMatchArray | null>();
+		})
 		.chosenInlineResult("a", (context) => {
 			expectTypeOf<typeof context>().toBeObject();
 		})
@@ -121,6 +138,17 @@ import { Plugin } from "../../src/plugin.ts";
 		.startParameter("ref", (ctx) => {
 			expectTypeOf<typeof ctx.myProp>().toEqualTypeOf<"hello">();
 		});
+
+	new Bot("test")
+		.derive(() => derived)
+		.widgetQuery(/^item:(\d+)$/, (ctx) => {
+			expectTypeOf<typeof ctx.myProp>().toEqualTypeOf<"hello">();
+		});
+	new Bot("test")
+		.derive(() => derived)
+		.sharedWidgetQuery("refresh", (ctx) => {
+			expectTypeOf<typeof ctx.myProp>().toEqualTypeOf<"hello">();
+		});
 }
 
 // ── ContextOf propagation: plugin derive flows into bot shorthand methods ─────
@@ -143,6 +171,17 @@ import { Plugin } from "../../src/plugin.ts";
 		.extend(plugin)
 		.callbackQuery("action", (ctx) => {
 			expectTypeOf<typeof ctx.fromPlugin>().toEqualTypeOf<42>();
+		});
+
+	new Bot("test")
+		.extend(plugin)
+		.widgetQuery("refresh", (ctx) => {
+			expectTypeOf<typeof ctx.fromPlugin>().toEqualTypeOf<42>();
+		});
+
+	new Plugin("widget-trigger")
+		.widgetQuery("refresh", (ctx) => {
+			expectTypeOf<typeof ctx.data>().toEqualTypeOf<string>();
 		});
 }
 

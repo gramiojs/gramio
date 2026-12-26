@@ -2,6 +2,7 @@ import { expect, expectTypeOf, test } from "bun:test";
 import { TelegramTestEnvironment } from "@gramio/test";
 import type { TelegramBotFullInfo } from "@gramio/types";
 import { Bot } from "../src/bot.ts";
+import { Plugin } from "../src/plugin.ts";
 import {
 	mapEventToAllowedUpdates,
 	buildAllowedUpdates,
@@ -76,6 +77,67 @@ test("widget updates are accepted by allowed_updates and routed through the core
 		"shared_widget_query",
 	]);
 	expect(buildAllowedUpdates(bot).toArray()).toContain("widget_query");
+	env.dispose();
+});
+
+test("widget payload triggers match strings, arrays, regexes, predicates, and all queries", async () => {
+	const received: string[] = [];
+	const plugin = new Plugin("widget-payload").sharedWidgetQuery(
+		"plugin:payload",
+		(ctx) => {
+			received.push(`plugin:${ctx.data}`);
+			return ctx.answer();
+		},
+	);
+	const bot = new Bot("test")
+		.extend(plugin)
+		.widgetQuery("refresh", (ctx) => {
+			received.push(`exact:${ctx.data}`);
+			return ctx.answer();
+		})
+		.widgetQuery(["reload", "refresh-all"], (ctx) => {
+			received.push(`array:${ctx.data}`);
+			return ctx.answer();
+		})
+		.widgetQuery(/^item:(\d+)$/, (ctx) => {
+			received.push(`regex:${ctx.args?.[1]}`);
+			return ctx.answer();
+		})
+		.sharedWidgetQuery((ctx) => ctx.data.startsWith("vote:"), (ctx) => {
+			received.push(`predicate:${ctx.data}`);
+			return ctx.answer();
+		})
+		.sharedWidgetQuery((ctx) => {
+			received.push(`all:${ctx.data}`);
+			return ctx.answer();
+		});
+	// @ts-expect-error source Bot vs packaged AnyBot
+	const env = new TelegramTestEnvironment(bot);
+	mockBotApi10_5(env);
+	const from = env.createUser().payload;
+	const emitWidget = (id: string, data: string) => env.emitUpdate({
+		update_id: 0,
+		widget_query: { id, from, type: { type: "data" }, data, chat_instance: "chat" },
+	});
+	const emitShared = (id: string, data: string) => env.emitUpdate({
+		update_id: 0,
+		shared_widget_query: { id, from, type: { type: "data" }, data, widget_id: "shared" },
+	});
+
+	await emitWidget("exact", "refresh");
+	await emitWidget("array", "reload");
+	await emitWidget("regex", "item:42");
+	await emitShared("predicate", "vote:yes");
+	await emitShared("plugin", "plugin:payload");
+	await emitShared("fallback", "other");
+	expect(received).toEqual([
+		"exact:refresh",
+		"array:reload",
+		"regex:42",
+		"predicate:vote:yes",
+		"plugin:plugin:payload",
+		"all:other",
+	]);
 	env.dispose();
 });
 

@@ -702,6 +702,10 @@ export interface Plugin<
 	inlineQuery: (typeof _composerMethods)["inlineQuery"];
 	/** Register guest query (`guest_message`) handler */
 	guestQuery: (typeof _composerMethods)["guestQuery"];
+	/** Register widget query payload handler */
+	widgetQuery: (typeof _composerMethods)["widgetQuery"];
+	/** Register forwarded shared-widget query payload handler */
+	sharedWidgetQuery: (typeof _composerMethods)["sharedWidgetQuery"];
 	/** Register chosen inline result handler */
 	chosenInlineResult: (typeof _composerMethods)["chosenInlineResult"];
 	/** Register deep-link parameter handler */
