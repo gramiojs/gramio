@@ -254,6 +254,134 @@ const methods = defineComposerMethods({
 		});
 	},
 
+	widgetQuery<TThis extends GramIOLike<TThis>>(
+		this: TThis,
+		triggerOrHandler:
+			| RegExp
+			| MaybeArray<string>
+			| ((context: Ctx<"widget_query">) => boolean)
+			| ((
+					context: Ctx<"widget_query"> & {
+						args: RegExpMatchArray | null;
+					} & EventContextOf<TThis, "widget_query">,
+			  ) => unknown),
+		maybeHandler?: (
+			context: Ctx<"widget_query"> & {
+				args: RegExpMatchArray | null;
+			} & EventContextOf<TThis, "widget_query">,
+		) => unknown,
+		options: Record<string, unknown> = {},
+	): TThis {
+		const trigger =
+			maybeHandler === undefined
+				? ((() => true) as (context: Ctx<"widget_query">) => boolean)
+				: (triggerOrHandler as
+						| RegExp
+						| MaybeArray<string>
+						| ((context: Ctx<"widget_query">) => boolean));
+		const handler = (maybeHandler ?? triggerOrHandler) as (
+			context: Ctx<"widget_query"> & {
+				args: RegExpMatchArray | null;
+			} & EventContextOf<TThis, "widget_query">,
+		) => unknown;
+		type Inner = Ctx<"widget_query"> & {
+			args: RegExpMatchArray | null;
+		} & EventContextOf<TThis, "widget_query">;
+		const macroHandler = Object.keys(options).length
+			? buildFromOptions(this["~"].macros, options, handler as (ctx: any) => unknown)
+			: null;
+
+		if (typeof trigger === "string" || Array.isArray(trigger)) {
+			return this.on("widget_query", (context: Inner, next: Next) => {
+				if (
+					Array.isArray(trigger)
+						? !trigger.includes(context.data)
+						: context.data !== trigger
+				)
+					return next();
+				context.args = null;
+				return macroHandler ? macroHandler(context, noopNext) : handler(context);
+			});
+		}
+		if (trigger instanceof RegExp) {
+			return this.on("widget_query", (context: Inner, next: Next) => {
+				const match = context.data.match(trigger);
+				if (!match) return next();
+				context.args = match;
+				return macroHandler ? macroHandler(context, noopNext) : handler(context);
+			});
+		}
+		return this.on("widget_query", (context: Inner, next: Next) => {
+			if (typeof trigger !== "function" || !trigger(context)) return next();
+			context.args = null;
+			return macroHandler ? macroHandler(context, noopNext) : handler(context);
+		});
+	},
+
+	sharedWidgetQuery<TThis extends GramIOLike<TThis>>(
+		this: TThis,
+		triggerOrHandler:
+			| RegExp
+			| MaybeArray<string>
+			| ((context: Ctx<"shared_widget_query">) => boolean)
+			| ((
+					context: Ctx<"shared_widget_query"> & {
+						args: RegExpMatchArray | null;
+					} & EventContextOf<TThis, "shared_widget_query">,
+			  ) => unknown),
+		maybeHandler?: (
+			context: Ctx<"shared_widget_query"> & {
+				args: RegExpMatchArray | null;
+			} & EventContextOf<TThis, "shared_widget_query">,
+		) => unknown,
+		options: Record<string, unknown> = {},
+	): TThis {
+		const trigger =
+			maybeHandler === undefined
+				? ((() => true) as (context: Ctx<"shared_widget_query">) => boolean)
+				: (triggerOrHandler as
+						| RegExp
+						| MaybeArray<string>
+						| ((context: Ctx<"shared_widget_query">) => boolean));
+		const handler = (maybeHandler ?? triggerOrHandler) as (
+			context: Ctx<"shared_widget_query"> & {
+				args: RegExpMatchArray | null;
+			} & EventContextOf<TThis, "shared_widget_query">,
+		) => unknown;
+		type Inner = Ctx<"shared_widget_query"> & {
+			args: RegExpMatchArray | null;
+		} & EventContextOf<TThis, "shared_widget_query">;
+		const macroHandler = Object.keys(options).length
+			? buildFromOptions(this["~"].macros, options, handler as (ctx: any) => unknown)
+			: null;
+
+		if (typeof trigger === "string" || Array.isArray(trigger)) {
+			return this.on("shared_widget_query", (context: Inner, next: Next) => {
+				if (
+					Array.isArray(trigger)
+						? !trigger.includes(context.data)
+						: context.data !== trigger
+				)
+					return next();
+				context.args = null;
+				return macroHandler ? macroHandler(context, noopNext) : handler(context);
+			});
+		}
+		if (trigger instanceof RegExp) {
+			return this.on("shared_widget_query", (context: Inner, next: Next) => {
+				const match = context.data.match(trigger);
+				if (!match) return next();
+				context.args = match;
+				return macroHandler ? macroHandler(context, noopNext) : handler(context);
+			});
+		}
+		return this.on("shared_widget_query", (context: Inner, next: Next) => {
+			if (typeof trigger !== "function" || !trigger(context)) return next();
+			context.args = null;
+			return macroHandler ? macroHandler(context, noopNext) : handler(context);
+		});
+	},
+
 	guestQuery<TThis extends GramIOLike<TThis>>(
 		this: TThis,
 		triggerOrHandler:
@@ -546,6 +674,8 @@ declare module "@gramio/composer" {
 		reaction: (typeof methods)["reaction"];
 		inlineQuery: (typeof methods)["inlineQuery"];
 		guestQuery: (typeof methods)["guestQuery"];
+		widgetQuery: (typeof methods)["widgetQuery"];
+		sharedWidgetQuery: (typeof methods)["sharedWidgetQuery"];
 		chosenInlineResult: (typeof methods)["chosenInlineResult"];
 		startParameter: (typeof methods)["startParameter"];
 	}

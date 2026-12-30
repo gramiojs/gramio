@@ -27,8 +27,8 @@ import type {
 	APIMethods,
 	TelegramAPIResponse,
 	TelegramBotCommandScope,
+	TelegramBotFullInfo,
 	TelegramReactionTypeEmojiEmoji,
-	TelegramUser,
 } from "@gramio/types";
 import debug from "debug";
 import {
@@ -100,7 +100,7 @@ export class Bot<
 	/** Options provided to instance */
 	readonly options: BotOptions;
 	/** Bot data (filled in when calling bot.init/bot.start) */
-	info: TelegramUser | undefined;
+	info: TelegramBotFullInfo | undefined;
 	/**
 	 * Send API Request to Telegram Bot API
 	 *
@@ -1393,6 +1393,64 @@ export class Bot<
 			handler,
 			options,
 		);
+		return this;
+	}
+
+	/**
+	 * Register a handler for widget queries. A string matches the full payload;
+	 * a RegExp exposes its captures as `context.args`, and an array matches any
+	 * listed payload. Omit the trigger to handle every widget query. Widget
+	 * queries can reference either a chat message or an inline message, so use
+	 * `context.editWidgetData()` for target-aware edits.
+	 *
+	 * @example
+	 * ```ts
+	 * bot.widgetQuery(/^item:(\d+)$/, async (context) => {
+	 *     await context.answer();
+	 *     await context.editWidgetData({ chat_data: `selected:${context.args?.[1]}` });
+	 * });
+	 *
+	 * bot.widgetQuery("refresh", (context) => context.answer("updated"));
+	 * ```
+	 */
+	widgetQuery<Ctx = ContextType<typeof this, "widget_query">>(
+		handler: (context: Ctx & { args: RegExpMatchArray | null }) => unknown,
+	): this;
+	widgetQuery<Ctx = ContextType<typeof this, "widget_query">>(
+		trigger: RegExp | MaybeArray<string> | ((context: Ctx) => boolean),
+		handler: (context: Ctx & { args: RegExpMatchArray | null }) => unknown,
+		options?: HandlerOptions<Ctx, Macros>,
+	): this;
+	widgetQuery(triggerOrHandler: any, handler?: any, options?: any) {
+		this.updates.composer.widgetQuery(triggerOrHandler, handler, options);
+		return this;
+	}
+
+	/**
+	 * Register a handler for queries from forwarded shared widgets. Supports the
+	 * same string, string-array, RegExp, predicate, and no-filter forms as
+	 * `widgetQuery()`.
+	 * Shared-widget contexts have no chat address; use `context.answer()` and
+	 * `context.editSharedWidgetData()` instead of chat-scoped send/edit helpers.
+	 *
+	 * @example
+	 * ```ts
+	 * bot.sharedWidgetQuery(/^vote:(.+)$/, async (context) => {
+	 *     await context.answer();
+	 *     await context.editSharedWidgetData(context.args?.[1] ?? "");
+	 * });
+	 * ```
+	 */
+	sharedWidgetQuery<Ctx = ContextType<typeof this, "shared_widget_query">>(
+		handler: (context: Ctx & { args: RegExpMatchArray | null }) => unknown,
+	): this;
+	sharedWidgetQuery<Ctx = ContextType<typeof this, "shared_widget_query">>(
+		trigger: RegExp | MaybeArray<string> | ((context: Ctx) => boolean),
+		handler: (context: Ctx & { args: RegExpMatchArray | null }) => unknown,
+		options?: HandlerOptions<Ctx, Macros>,
+	): this;
+	sharedWidgetQuery(triggerOrHandler: any, handler?: any, options?: any) {
+		this.updates.composer.sharedWidgetQuery(triggerOrHandler, handler, options);
 		return this;
 	}
 

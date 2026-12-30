@@ -1,7 +1,7 @@
 {
 	"name": "gramio",
 	"type": "module",
-	"version": "0.15.3",
+	"version": "0.16.0",
 	"description": "Powerful, extensible and really type-safe Telegram Bot API framework",
 	"repository": {
 		"type": "git",
@@ -70,7 +70,7 @@
 	"license": "MIT",
 	"devDependencies": {
 		"@biomejs/biome": "2.4.14",
-		"@gramio/test": "^0.7.0",
+		"@gramio/test": "^0.10.0",
 		"@types/bun": "^1.3.13",
 		"@types/debug": "^4.1.13",
 		"expect-type": "^1.3.0",
@@ -80,11 +80,11 @@
 	"dependencies": {
 		"@gramio/callback-data": "^0.2.0",
 		"@gramio/composer": "^0.5.0",
-		"@gramio/contexts": "^0.12.0",
+		"@gramio/contexts": "^0.13.0",
 		"@gramio/files": "^0.8.1",
-		"@gramio/format": "^0.12.1",
+		"@gramio/format": "^0.13.0",
 		"@gramio/keyboards": "^1.5.0",
-		"@gramio/types": "^10.3.1",
+		"@gramio/types": "^10.5.0",
 		"debug": "^4.4.3"
 	},
 	"files": [
