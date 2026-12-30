@@ -1,35 +1,13 @@
 import { expect, expectTypeOf, test } from "bun:test";
 import { TelegramTestEnvironment } from "@gramio/test";
 import type { TelegramBotFullInfo } from "@gramio/types";
+import {
+	buildAllowedUpdates,
+	mapEventToAllowedUpdates,
+} from "../src/allowed-updates.ts";
 import { Bot } from "../src/bot.ts";
 import { Plugin } from "../src/plugin.ts";
-import {
-	mapEventToAllowedUpdates,
-	buildAllowedUpdates,
-} from "../src/allowed-updates.ts";
 import { webhookHandler } from "../src/webhook/index.ts";
-
-// Keep core releasable before @gramio/test 0.10. These tests exercise core
-// routing/initialization, not the next test package's state-backed defaults.
-function mockBotApi10_5(env: TelegramTestEnvironment) {
-	env.onApi("answerWidgetQuery", () => true);
-	env.onApi("getMe", () => ({
-		...env.botUser,
-		is_bot: true,
-		can_join_groups: true,
-		can_read_all_group_messages: false,
-		supports_guest_queries: false,
-		supports_inline_queries: false,
-		needs_inline_query_location: false,
-		can_connect_to_business: false,
-		has_main_web_app: false,
-		has_topics_enabled: false,
-		allows_users_to_create_topics: false,
-		has_topic_sidebar: false,
-		can_manage_bots: false,
-		supports_join_request_queries: false,
-	} satisfies TelegramBotFullInfo));
-}
 
 test("widget updates are accepted by allowed_updates and routed through the core", async () => {
 	const received: string[] = [];
@@ -45,7 +23,6 @@ test("widget updates are accepted by allowed_updates and routed through the core
 		});
 	// @ts-expect-error source Bot vs packaged AnyBot
 	const env = new TelegramTestEnvironment(bot);
-	mockBotApi10_5(env);
 	const from = env.createUser({ first_name: "Ada" }).payload;
 	await env.emitUpdate({
 		update_id: 0,
@@ -103,26 +80,42 @@ test("widget payload triggers match strings, arrays, regexes, predicates, and al
 			received.push(`regex:${ctx.args?.[1]}`);
 			return ctx.answer();
 		})
-		.sharedWidgetQuery((ctx) => ctx.data.startsWith("vote:"), (ctx) => {
-			received.push(`predicate:${ctx.data}`);
-			return ctx.answer();
-		})
+		.sharedWidgetQuery(
+			(ctx) => ctx.data.startsWith("vote:"),
+			(ctx) => {
+				received.push(`predicate:${ctx.data}`);
+				return ctx.answer();
+			},
+		)
 		.sharedWidgetQuery((ctx) => {
 			received.push(`all:${ctx.data}`);
 			return ctx.answer();
 		});
 	// @ts-expect-error source Bot vs packaged AnyBot
 	const env = new TelegramTestEnvironment(bot);
-	mockBotApi10_5(env);
 	const from = env.createUser().payload;
-	const emitWidget = (id: string, data: string) => env.emitUpdate({
-		update_id: 0,
-		widget_query: { id, from, type: { type: "data" }, data, chat_instance: "chat" },
-	});
-	const emitShared = (id: string, data: string) => env.emitUpdate({
-		update_id: 0,
-		shared_widget_query: { id, from, type: { type: "data" }, data, widget_id: "shared" },
-	});
+	const emitWidget = (id: string, data: string) =>
+		env.emitUpdate({
+			update_id: 0,
+			widget_query: {
+				id,
+				from,
+				type: { type: "data" },
+				data,
+				chat_instance: "chat",
+			},
+		});
+	const emitShared = (id: string, data: string) =>
+		env.emitUpdate({
+			update_id: 0,
+			shared_widget_query: {
+				id,
+				from,
+				type: { type: "data" },
+				data,
+				widget_id: "shared",
+			},
+		});
 
 	await emitWidget("exact", "refresh");
 	await emitWidget("array", "reload");
@@ -145,7 +138,6 @@ test("getMe initializes full bot info and webhook dispatches widgets", async () 
 	const bot = new Bot("test").on("widget_query", (ctx) => ctx.answer());
 	// @ts-expect-error source Bot vs packaged AnyBot
 	const env = new TelegramTestEnvironment(bot);
-	mockBotApi10_5(env);
 	// Force init to use getMe rather than the environment's cached identity.
 	const readInfo = () => bot.info;
 	bot.info = undefined;
